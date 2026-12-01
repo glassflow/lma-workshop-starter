@@ -41,7 +41,7 @@ bottom of the sidebar puts everything back the way it started.
 
 ## Run
 
-Needs Node.js 22 or later (check with `node --version`) and an Anthropic API key from
+Needs Node.js 22.13 or later (check with `node --version`; the current LTS from nodejs.org is fine) and an Anthropic API key from
 [console.anthropic.com](https://console.anthropic.com).
 
 ```bash
