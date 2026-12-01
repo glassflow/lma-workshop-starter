@@ -88,7 +88,7 @@ const listeners = new Set();
 const status = { mode: LMA.testMode ? 'sample' : 'unknown', reason: LMA.testMode ? 'tests use sample answers' : '', model: null };
 function setStatus(next) { Object.assign(status, next); listeners.forEach((f) => f()); }
 if (!LMA.testMode && typeof fetch !== 'undefined') {
-  LMA.api.health().then((h) => setStatus(h.ai ? { mode: 'claude', model: h.model, reason: '' } : { mode: 'sample', reason: 'no ANTHROPIC_API_KEY in .env' })).catch(() => setStatus({ mode: 'sample', reason: 'the server did not answer' }));
+  LMA.api.health().then((h) => setStatus(h.ai ? { mode: 'claude', model: h.model, reason: '' } : { mode: 'sample', reason: 'no Anthropic API key yet' })).catch(() => setStatus({ mode: 'sample', reason: 'the server did not answer' }));
 }
 
 // What each built-in answer sends to the server, and how its answer fits the shape the screens use.
@@ -117,7 +117,7 @@ async function generate(kind, input = {}) {
     if (status.mode !== 'claude') setStatus({ mode: 'claude', model: r.model, reason: '' });
     return shape(r);
   } catch (e) {
-    setStatus({ mode: 'sample', reason: e.code === 'no_key' ? 'no ANTHROPIC_API_KEY in .env' : e.message });
+    setStatus({ mode: 'sample', reason: e.code === 'no_key' ? 'no Anthropic API key yet' : e.message });
     return LMA.simulateAI(kind, rest);
   }
 }
@@ -137,7 +137,7 @@ async function ask({ task, input, schema, fresh = false } = {}) {
     if (status.mode !== 'claude') setStatus({ mode: 'claude', model: r.model, reason: '' });
     return r;
   } catch (e) {
-    if (e.code === 'no_key') { setStatus({ mode: 'sample', reason: 'no ANTHROPIC_API_KEY in .env' }); return ask({ task, input, schema }); }
+    if (e.code === 'no_key') { setStatus({ mode: 'sample', reason: 'no Anthropic API key yet' }); return ask({ task, input, schema }); }
     throw e;
   }
 }

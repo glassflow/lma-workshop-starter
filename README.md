@@ -46,19 +46,25 @@ Needs Node.js 22.13 or later (check with `node --version`; the current LTS from 
 
 ```bash
 npm install
-cp .env.example .env      # then put your key in .env: ANTHROPIC_API_KEY=sk-ant-...
 npm run dev
 ```
 
-Open http://localhost:5173. Changes show up in the browser as soon as a file is saved.
+Open http://localhost:5173, go to **Settings** in the sidebar and paste your API key. The app checks
+it with Anthropic and saves it in `.env` in the app folder (you can also put
+`ANTHROPIC_API_KEY=sk-ant-...` there yourself; see `.env.example`). Changes to the code show up in
+the browser as soon as a file is saved.
 
 - **The data** is in `data/lma.db`, a SQLite database on your computer. The first start fills it
   with the sample data; after that the app reads it and saves every change you make (approvals,
   sends, dismissals). **Reset demo** in the sidebar fills it again. Delete the folder to start over.
 - **The AI** runs on the app's server: it sends the lead's data to Claude (`claude-opus-5-5`) and
-  shows the answer. Your key stays in `.env` on your computer and never reaches the browser.
+  shows the answer. Your key stays in `.env` on your computer: the browser sends it to the server
+  once, from Settings, and only ever sees its last 4 characters after that.
   Answers are kept in the database, so a lead opens instantly the second time; **Regenerate** asks
   again. Without a key the app still runs, with sample answers and a yellow bar saying so.
+- **Only this computer** can use the app: the server listens on 127.0.0.1, answers only requests
+  addressed to localhost, and takes changes only from the app's own page, never from another
+  website open in your browser.
 
 ## Test
 
@@ -80,6 +86,7 @@ server/            the app's server (Express): the API, the database and the cal
   app.js           the API routes under /api
   db.js            the SQLite database: tables, first-start seed, saving changes
   ai.js            the prompts and the calls to Claude
+  settings.js      the API key from the Settings page, kept in .env
 src/
   core/            the app itself: data, store, AI, UI kit, router, shell
     lma.js         the LMA namespace and the extension API (register*)

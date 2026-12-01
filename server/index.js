@@ -41,5 +41,5 @@ app.listen(PORT, HOST, () => {
   console.log(`  Data:  ${process.env.LMA_DB || 'data/lma.db'}`);
   console.log(hasKey()
     ? `  AI:    ${MODEL} through the Anthropic API\n`
-    : '  AI:    sample answers. Put ANTHROPIC_API_KEY in .env and restart for real AI\n');
+    : '  AI:    sample answers. Add your Anthropic API key in the app: Settings\n');
 });

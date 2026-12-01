@@ -210,7 +210,8 @@ function AIStatusBar() {
   return (
     <div data-testid="ai-status" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900 flex items-center gap-2">
       <Icon name="sparkles" size={15} className="text-amber-600" />
-      <span><span className="font-semibold">AI answers are samples:</span> {ai.reason}. Put your key in <code className="font-mono text-[13px]">.env</code> as <code className="font-mono text-[13px]">ANTHROPIC_API_KEY=...</code> and restart <code className="font-mono text-[13px]">npm run dev</code>.</span>
+      <span><span className="font-semibold">AI answers are samples:</span> {ai.reason}.</span>
+      <a href="#/settings" data-testid="ai-status-settings" className="ml-auto font-semibold text-amber-900 underline underline-offset-2 whitespace-nowrap">Add your API key in Settings</a>
     </div>
   );
 }

@@ -100,9 +100,31 @@ ${data('call_notes', s.calls)}`;
   },
 };
 
-let client;
-const anthropic = () => (client ||= new Anthropic());
-export const _setClient = (c) => { client = c; }; // tests
+let client, clientKey;
+let fakeClient; // tests
+const anthropic = () => {
+  if (fakeClient) return fakeClient;
+  const key = process.env.ANTHROPIC_API_KEY;
+  if (!client || clientKey !== key) { client = new Anthropic(); clientKey = key; } // a new key from Settings
+  return client;
+};
+export const _setClient = (c) => { fakeClient = c; };
+
+/** Check a key before it is saved: one free request (the model's details), no tokens used. */
+export async function testKey(key) {
+  const c = fakeClient || new Anthropic({ apiKey: key });
+  try {
+    await c.models.retrieve(MODEL);
+    return { ok: true, model: MODEL };
+  } catch (e) {
+    if (e instanceof Anthropic.AuthenticationError) return { ok: false, message: 'Anthropic did not accept this key. Check that you copied all of it, and that it has not been revoked.' };
+    if (e instanceof Anthropic.PermissionDeniedError) return { ok: false, message: 'This key has no access to the API. Check the key\'s workspace and billing in the Claude Console.' };
+    if (e instanceof Anthropic.NotFoundError) return { ok: false, message: `This key has no access to ${MODEL}.` };
+    if (e instanceof Anthropic.APIConnectionError) return { ok: false, message: 'Could not reach the Anthropic API. Check your internet connection or proxy.' };
+    if (e instanceof Anthropic.APIError) return { ok: false, message: `The Anthropic API answered ${e.status}. Try again in a minute.` };
+    throw e;
+  }
+}
 
 // The SDK's typed errors, as a message the rep can act on.
 function plainError(e) {

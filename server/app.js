@@ -1,13 +1,46 @@
 // The API the browser talks to. Every route is under /api.
 import express from 'express';
 import { applyChanges, clearAnswers, readState, seed } from './db.js';
-import { AIError, MODEL, answer, ask, hasKey } from './ai.js';
+import { AIError, MODEL, answer, ask, hasKey, testKey } from './ai.js';
+import { checkShape, keyHint, removeKey, saveKey } from './settings.js';
+
+// Only this app's own page may use the API: the request must be addressed to localhost, and a
+// browser request that changes something must come from the app's page, not another website.
+const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
+function sameMachineOnly(req, res, next) {
+  if (!LOCAL.test(req.headers.host || '')) return res.status(403).json({ error: 'forbidden', message: 'the app answers on localhost only' });
+  const origin = req.headers.origin;
+  if (req.method !== 'GET' && origin && !LOCAL.test(origin.replace(/^https?:\/\//, ''))) {
+    return res.status(403).json({ error: 'forbidden', message: 'requests from other websites are not allowed' });
+  }
+  // A body must be JSON: an HTML form on another website cannot send that without the browser asking first.
+  if (req.method !== 'GET' && Number(req.headers['content-length'] || 0) > 0 && !req.is('application/json')) {
+    return res.status(415).json({ error: 'json_only', message: 'send JSON' });
+  }
+  next();
+}
 
 export function createApp(db) {
   const app = express();
+  app.use('/api', sameMachineOnly);
   app.use(express.json({ limit: '5mb' }));
 
   app.get('/api/health', (req, res) => res.json({ ok: true, ai: hasKey(), model: MODEL }));
+
+  // Settings: the Anthropic API key. The browser only ever gets its last 4 characters.
+  app.get('/api/settings', (req, res) => res.json({ ai: hasKey(), model: MODEL, keyHint: keyHint() }));
+  app.put('/api/settings/key', async (req, res, next) => {
+    try {
+      const problem = checkShape(req.body?.key);
+      if (problem) return res.status(400).json({ error: 'bad_key', message: problem });
+      const key = req.body.key.trim();
+      const test = await testKey(key);
+      if (!test.ok) return res.status(400).json({ error: 'bad_key', message: test.message });
+      saveKey(key);
+      res.json({ ai: true, model: MODEL, keyHint: keyHint() });
+    } catch (e) { next(e); }
+  });
+  app.delete('/api/settings/key', (req, res) => { removeKey(); res.json({ ai: hasKey(), model: MODEL, keyHint: keyHint() }); });
 
   // The whole state, as the app holds it in the browser.
   app.get('/api/state', (req, res) => res.json(readState(db)));

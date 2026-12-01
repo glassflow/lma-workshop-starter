@@ -7,3 +7,4 @@ import './outreach/index.jsx';
 import './nurture/index.jsx';
 import './salescloud/index.jsx';
 import './signals/index.jsx';
+import './settings/index.jsx';

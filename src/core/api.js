@@ -15,4 +15,7 @@ LMA.api = {
   changes: (changes) => call('POST', '/api/changes', changes),
   reset: () => call('POST', '/api/reset'),
   ai: (kind, params) => call('POST', `/api/ai/${kind}`, params),
+  settings: () => call('GET', '/api/settings'),
+  saveKey: (key) => call('PUT', '/api/settings/key', { key }),
+  removeKey: () => call('DELETE', '/api/settings/key'),
 };
