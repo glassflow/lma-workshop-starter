@@ -110,7 +110,7 @@ function AskLMA({ open, onClose }) {
   async function ask(text) {
     if (!text.trim() || busy) return;
     setMsgs((m) => [...m, { from: 'me', text }]); setInput(''); setBusy(true);
-    const r = await LMA.simulateAI('chat', { prompt: text, state: LMA.store.getState() });
+    const r = await LMA.ai.generate('chat', { prompt: text, state: LMA.store.getState() });
     setMsgs((m) => [...m, { from: 'ai', ...r }]); setBusy(false);
   }
   async function runAction(a) {
@@ -187,6 +187,7 @@ function App() {
       <Sidebar path={route.path} />
       <div className="flex-1 min-w-0 flex flex-col">
         <Topbar onAsk={() => setAsk(true)} />
+        <AIStatusBar />
         <main data-testid="main" className="flex-1 min-w-0">
           {m ? <LMA.ErrorBoundary key={m.feature.id} name={m.feature.id}><Page params={m.params} query={route.query} /></LMA.ErrorBoundary> : <NotFound />}
         </main>
@@ -201,3 +202,15 @@ function App() {
   );
 }
 LMA.App = App;
+
+// Says so when AI answers are samples: no API key on the server, or Claude can't be reached.
+function AIStatusBar() {
+  const ai = LMA.useAIStatus();
+  if (ai.mode !== 'sample' || LMA.testMode) return null;
+  return (
+    <div data-testid="ai-status" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900 flex items-center gap-2">
+      <Icon name="sparkles" size={15} className="text-amber-600" />
+      <span><span className="font-semibold">AI answers are samples:</span> {ai.reason}. Put your key in <code className="font-mono text-[13px]">.env</code> as <code className="font-mono text-[13px]">ANTHROPIC_API_KEY=...</code> and restart <code className="font-mono text-[13px]">npm run dev</code>.</span>
+    </div>
+  );
+}

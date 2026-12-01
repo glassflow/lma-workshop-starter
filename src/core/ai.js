@@ -1,5 +1,6 @@
 import React from 'react';
 import { LMA } from './lma.js';
+import './api.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, LMA.testMode ? 0 : ms));
 const firstName = (n) => n.split(' ')[0];
@@ -73,8 +74,83 @@ const gen = {
   },
 };
 
+// The sample answers: built from the data with fixed rules. Tests use them, and the app falls
+// back to them when the server has no Anthropic API key (or Claude can't be reached).
 LMA.simulateAI = async (kind, input = {}) => {
   if (!gen[kind]) throw new Error(`simulateAI: unknown kind "${kind}"`);
   await wait(600 + Math.random() * 900);
   return gen[kind](input);
+};
+
+// ---- real AI: the server asks Claude (server/ai.js) ----
+// LMA.ai.status says where answers come from now: 'claude', or 'sample' with the reason.
+const listeners = new Set();
+const status = { mode: LMA.testMode ? 'sample' : 'unknown', reason: LMA.testMode ? 'tests use sample answers' : '', model: null };
+function setStatus(next) { Object.assign(status, next); listeners.forEach((f) => f()); }
+if (!LMA.testMode && typeof fetch !== 'undefined') {
+  LMA.api.health().then((h) => setStatus(h.ai ? { mode: 'claude', model: h.model, reason: '' } : { mode: 'sample', reason: 'no ANTHROPIC_API_KEY in .env' })).catch(() => setStatus({ mode: 'sample', reason: 'the server did not answer' }));
+}
+
+// What each built-in answer sends to the server, and how its answer fits the shape the screens use.
+const REAL = {
+  brief: (i) => [{ leadId: i.lead.id }, (r) => ({ ...gen.brief(i), summary: r.summary, talkTrack: r.talkTrack })],
+  rankExplain: (i) => [{ leadId: i.lead.id }, (r) => ({ text: r.text })],
+  summary: (i) => [{ leadId: i.lead.id }, (r) => ({ title: r.title, body: r.body })],
+  email: (i) => [
+    { leadId: i.lead.id, tone: i.tone || 'Consultative', persona: i.persona || 'Business leader', industry: i.account.industry, contentIds: (i.content || []).map((c) => c.id), variant: i.variant || 0 },
+    (r) => ({ ...gen.email(i), subject: r.subject, body: r.body }),
+  ],
+  callScript: (i) => [{ leadId: i.lead.id }, (r) => ({ lines: r.lines })],
+  chat: (i) => [{ prompt: i.prompt }, (r) => ({
+    text: r.text,
+    links: (r.leadIds || []).map((id) => LMA.select.leadById(i.state, id)).filter(Boolean)
+      .map((l) => ({ label: `Open ${(LMA.select.accountById(i.state, l.accountId) || {}).name || l.name}`, hash: `#/lead/${l.id}` })),
+  })],
+};
+
+async function generate(kind, input = {}) {
+  const { fresh = false, ...rest } = input;
+  if (status.mode === 'sample' || !REAL[kind]) return LMA.simulateAI(kind, rest);
+  const [params, shape] = REAL[kind](rest);
+  try {
+    const r = await LMA.api.ai(kind, { ...params, fresh });
+    if (status.mode !== 'claude') setStatus({ mode: 'claude', model: r.model, reason: '' });
+    return shape(r);
+  } catch (e) {
+    setStatus({ mode: 'sample', reason: e.code === 'no_key' ? 'no ANTHROPIC_API_KEY in .env' : e.message });
+    return LMA.simulateAI(kind, rest);
+  }
+}
+
+/**
+ * Ask Claude something of your own, from a feature. `task` says what to do; `input` is the data
+ * to do it on (any JSON: a lead, its calls, ...); `schema` (optional) is a JSON Schema the answer
+ * must follow, otherwise the answer is { text }. Answers are saved: the same question answers
+ * instantly the next time, `fresh: true` asks again.
+ *   const { text } = await LMA.ai.ask({ task: 'Summarise these call notes in 3 lines', input: calls });
+ * Without an API key (and in tests) it answers { text: <a short notice>, sample: true }.
+ */
+async function ask({ task, input, schema, fresh = false } = {}) {
+  if (status.mode === 'sample') return { text: 'Sample answer: real AI is off (add ANTHROPIC_API_KEY to .env and restart).', sample: true };
+  try {
+    const r = await LMA.api.ai('ask', { task, input, schema, fresh });
+    if (status.mode !== 'claude') setStatus({ mode: 'claude', model: r.model, reason: '' });
+    return r;
+  } catch (e) {
+    if (e.code === 'no_key') { setStatus({ mode: 'sample', reason: 'no ANTHROPIC_API_KEY in .env' }); return ask({ task, input, schema }); }
+    throw e;
+  }
+}
+
+LMA.ai = {
+  generate,
+  ask,
+  get status() { return { ...status }; },
+  subscribe: (f) => { listeners.add(f); return () => listeners.delete(f); },
+  _setStatus: setStatus, // tests
+};
+LMA.useAIStatus = () => {
+  const [, force] = React.useReducer((x) => x + 1, 0);
+  React.useEffect(() => LMA.ai.subscribe(force), []);
+  return LMA.ai.status;
 };

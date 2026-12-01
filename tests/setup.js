@@ -4,8 +4,8 @@ import { afterEach, beforeEach } from 'vitest';
 import { LMA } from '../src/core/index.js';
 import '../src/features/index.js';
 
-window.scrollTo = () => {}; // not in jsdom
+if (typeof window !== 'undefined') window.scrollTo = () => {}; // not in jsdom
 
-// Every test starts from fresh mock data.
-beforeEach(() => { sessionStorage.clear(); LMA.initStore(); });
+// Every test starts from fresh sample data, in memory (tests need no server).
+beforeEach(() => LMA.initStore());
 afterEach(() => cleanup());

@@ -6,8 +6,8 @@ const { Card, PriorityPill, SourceBadge, ConsentBadge, Button, Tabs, Modal, AIBl
 const Icon = LMA.Icon;
 
 // ---- built-in AI actions on a lead ----
-LMA.registerAIAction({ id: 'explain-rank', label: 'Explain this ranking', scope: 'lead', order: 10, run: async ({ lead, account }) => ({ title: 'Why this lead is ranked here', body: (await LMA.simulateAI('rankExplain', { lead, account })).text }) });
-LMA.registerAIAction({ id: 'account-summary', label: 'Summarise account', scope: 'lead', order: 20, run: async ({ lead, account }) => LMA.simulateAI('summary', { lead, account }) });
+LMA.registerAIAction({ id: 'explain-rank', label: 'Explain this ranking', scope: 'lead', order: 10, run: async ({ lead, account }) => ({ title: 'Why this lead is ranked here', body: (await LMA.ai.generate('rankExplain', { lead, account })).text }) });
+LMA.registerAIAction({ id: 'account-summary', label: 'Summarise account', scope: 'lead', order: 20, run: async ({ lead, account }) => LMA.ai.generate('summary', { lead, account }) });
 
 const Section = ({ title, icon, children }) => (
   <div className="rounded-xl bg-slate-50/70 p-4">
@@ -19,7 +19,7 @@ const Section = ({ title, icon, children }) => (
 function BriefPanel({ lead, account, state }) {
   const [brief, setBrief] = useState(null);
   const [n, setN] = useState(0);
-  useEffect(() => { let on = true; setBrief(null); LMA.simulateAI('brief', { lead, account, signals: LMA.select.signalsFor(state, lead.id) }).then((b) => on && setBrief(b)); return () => { on = false; }; }, [lead.id, n]);
+  useEffect(() => { let on = true; setBrief(null); LMA.ai.generate('brief', { lead, account, signals: LMA.select.signalsFor(state, lead.id), fresh: n > 0 }).then((b) => on && setBrief(b)); return () => { on = false; }; }, [lead.id, n]);
   const copy = () => { try { navigator.clipboard.writeText(`Pre-call brief: ${account.name}\n\n${brief.summary}\n\nPositioning: ${brief.positioning}\n\n${brief.talkTrack.join('\n')}`); } catch (e) {} LMA.toast({ title: 'Brief copied to clipboard' }); };
   return (
     <AIBlock title={`Pre-Call Brief · ${account.name}`} loading={!brief} testid="brief"

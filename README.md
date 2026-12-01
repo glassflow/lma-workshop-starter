@@ -5,8 +5,8 @@ the rep has more leads than time. LMA ranks them, says which ones to call today 
 each call, drafts the emails, and keeps the CRM up to date. The rep stays in charge: nothing is sent
 and no record changes until they approve it.
 
-Everything in the app is made up: the companies, the people, the calls and the AI answers. Nothing
-leaves your computer.
+The companies, people, calls and deals in it are made up. They live in a database file on your own
+computer. The AI is real: the app asks Claude, with your own Anthropic API key.
 
 It is the starter for the Tares software factory workshop. You make your own copy of it, plan one new
 feature with Tares, and watch a factory crew build that feature for you.
@@ -41,44 +41,63 @@ bottom of the sidebar puts everything back the way it started.
 
 ## Run
 
-Needs Node.js 22 or later. Check with `node --version`.
+Needs Node.js 22 or later (check with `node --version`) and an Anthropic API key from
+[console.anthropic.com](https://console.anthropic.com).
 
 ```bash
 npm install
+cp .env.example .env      # then put your key in .env: ANTHROPIC_API_KEY=sk-ant-...
 npm run dev
 ```
 
 Open http://localhost:5173. Changes show up in the browser as soon as a file is saved.
 
+- **The data** is in `data/lma.db`, a SQLite database on your computer. The first start fills it
+  with the sample data; after that the app reads it and saves every change you make (approvals,
+  sends, dismissals). **Reset demo** in the sidebar fills it again. Delete the folder to start over.
+- **The AI** runs on the app's server: it sends the lead's data to Claude (`claude-opus-5-5`) and
+  shows the answer. Your key stays in `.env` on your computer and never reaches the browser.
+  Answers are kept in the database, so a lead opens instantly the second time; **Regenerate** asks
+  again. Without a key the app still runs, with sample answers and a yellow bar saying so.
+
 ## Test
 
 ```bash
-npm test         # Vitest + Testing Library, no browser needed
+npm test         # Vitest + Testing Library: no browser, no server, no API key needed
 npm run lint     # ESLint
 npm run build    # production build
 npm run check    # all three, what CI runs
 ```
 
+The tests never call Claude: the app's tests use the sample answers, and the server's tests use a
+stand-in for the Anthropic client.
+
 ## How the app is built
 
 ```
+server/            the app's server (Express): the API, the database and the calls to Claude
+  index.js         starts everything on http://localhost:5173
+  app.js           the API routes under /api
+  db.js            the SQLite database: tables, first-start seed, saving changes
+  ai.js            the prompts and the calls to Claude
 src/
-  core/            the app itself: data, store, AI simulation, UI kit, router, shell
+  core/            the app itself: data, store, AI, UI kit, router, shell
     lma.js         the LMA namespace and the extension API (register*)
-    data.js        mock data: leads, accounts, signals, calls, closed deals, competitors
-    store.js       state, actions, and the selectors in LMA.select
-    ai.js          LMA.simulateAI: the canned AI answers
+    data.js        the sample data the database starts with
+    store.js       state, actions, and the selectors in LMA.select; saves changes to the server
+    ai.js          LMA.ai: real answers from the server, sample answers as fallback
     ui.jsx         LMA.ui: Card, Badge, Button, Tabs, Modal, AIBlock, ...
     router.jsx     hash routes (#/cockpit, #/lead/L-001)
     shell.jsx      sidebar, top bar, search, Ask LMA
   features/        one folder per feature, each registers itself
     index.js       imports every feature
 tests/             one test file per area; extension-points.test.jsx proves each way to add a feature
+  server/          the server's tests: database and API
 ```
 
 Every screen is a feature that registers itself with the extension API. A new feature works the
 same way: it is a new folder under `src/features/`, one import line in `src/features/index.js`, and
-its tests in `tests/`. It does not need to change `src/core/`.
+its tests in `tests/`. It does not need to change `src/core/` or `server/`.
 
 ## Adding a feature
 
@@ -101,10 +120,12 @@ There are four ways to add something:
   line breaks. `ctx` is `{ lead, account, state, dispatch }` on a lead.
 - A feature that keeps its own state calls `LMA.registerData('<id>', initial)` and
   `LMA.registerReducer('<id>', (slice, action) => newSlice)`, then dispatches
-  `LMA.dispatch({ type: '<id>/verb', ... })`. The slice is at `state.ext['<id>']`.
+  `LMA.dispatch({ type: '<id>/verb', ... })`. The slice is at `state.ext['<id>']`, and it is saved
+  in the database like everything else.
 - An AI suggestion that changes a record never writes it directly: it proposes it for approval with
   `LMA.dispatch({ type: 'sync/propose', item: { id: '<id>-<unique>', kind: 'field-update', leadId, summary, diff: [{ field, from, to }] } })`.
   It shows up in the Sales Cloud V2 inbox. Every AI write needs an explicit human approve.
+- A feature that needs real AI asks Claude with `LMA.ai.ask` (see [AI in a feature](#ai-in-a-feature)).
 
 A page, as a whole feature:
 
@@ -141,7 +162,7 @@ Read state with `const state = LMA.useStore()` in a component (it re-renders on 
 - `signalsFor(state, leadId)`: buying signals, newest first
 - `callsFor(state, leadId)`: calls with the rep's notes, newest first; `lastCall(state, leadId)`: the latest connected call or `null`
 - `opportunitiesFor(state, accountId)`: closed deals; `competitorById(state, id)`
-- `activityFor(state, leadId)`: the audit trail of this session
+- `activityFor(state, leadId)`: what was done on this lead, newest first
 
 What is in `state`:
 
@@ -151,10 +172,36 @@ What is in `state`:
 - **calls**: `id, leadId, daysAgo, minutes, outcome (connected | voicemail | no-answer), rep, notes`. Notes are free text and mention competitors by name.
 - **opportunities** (50 closed deals): `id, accountId, name, product, amount (EUR), stage (closed-won | closed-lost), closedDaysAgo, reason, competitorId, owner`
 - **competitors**: `id, name, products, aliases`: the names to look for in call notes and deals
-- **syncQueue**: updates waiting for approval to Sales Cloud V2; **activityLog**: what happened this session
+- **syncQueue**: updates waiting for approval to Sales Cloud V2; **activityLog**: everything done in the app, newest first
 
-`LMA.simulateAI(kind, input)` returns canned AI answers built from the data (kinds: `brief`, `email`,
-`callScript`, `rankExplain`, `summary`, `chat`). It is the one place to swap in a real model later.
+## AI in a feature
+
+`LMA.ai.ask({ task, input, schema })` asks Claude through the app's server and returns a promise of
+its answer:
+
+- `task`: what to do, in plain words.
+- `input`: the data to do it on, any JSON (a lead, its calls, a list of deals).
+- `schema` (optional): a JSON Schema the answer must follow. Without it the answer is `{ text }`.
+- `fresh: true` asks again; otherwise the same question gets its saved answer back instantly.
+
+```js
+const calls = LMA.select.callsFor(state, lead.id);
+const { text } = await LMA.ai.ask({ task: 'Summarise these call notes in three short lines.', input: calls });
+
+const { steps } = await LMA.ai.ask({
+  task: 'List the next steps the rep agreed on.',
+  input: calls,
+  schema: { type: 'object', properties: { steps: { type: 'array', items: { type: 'string' } } }, required: ['steps'], additionalProperties: false },
+});
+```
+
+Without an API key (and in every test) it answers `{ text: '<a short notice>', sample: true }`
+right away. A feature's tests stub it with `vi.spyOn(LMA.ai, 'ask').mockResolvedValue({ ... })`, so
+they never call Claude.
+
+The app's own AI (pre-call brief, ranking explanation, account summary, email drafts, call
+scripts, Ask LMA) goes through `LMA.ai.generate(kind, input)`; its prompts are in `server/ai.js`.
+`LMA.simulateAI(kind, input)` is the sample answer for each kind.
 
 ## Style
 

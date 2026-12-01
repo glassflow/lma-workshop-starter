@@ -11,7 +11,7 @@ const REASONS = ['Not a fit', 'Duplicate lead', 'No budget', 'Wrong contact', 'A
 
 function WhyPanel({ lead, account }) {
   const [text, setText] = useState(null);
-  useEffect(() => { let on = true; LMA.simulateAI('rankExplain', { lead, account }).then((r) => on && setText(r.text)); return () => { on = false; }; }, [lead.id]);
+  useEffect(() => { let on = true; LMA.ai.generate('rankExplain', { lead, account }).then((r) => on && setText(r.text)); return () => { on = false; }; }, [lead.id]);
   const max = Math.max(...lead.scoreFactors.map((f) => Math.abs(f.weight)), 1);
   return (
     <div data-testid={`why-panel-${lead.id}`} className="grid md:grid-cols-2 gap-5 px-4 py-4 bg-slate-50/80 rounded-xl">

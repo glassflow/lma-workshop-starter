@@ -1,27 +1,40 @@
 import React from 'react';
 import { LMA } from './lma.js';
+import { LISTS } from './lists.js';
+import './api.js';
 
-const KEY = 'lma-demo-v1';
 const OPEN = ['active', 're-engaged'];
 const clone = (x) => (x === undefined ? x : JSON.parse(JSON.stringify(x)));
 
 const fp = (d) => JSON.stringify(d);
 function seedExt(s) { // (re)seed every registered namespace whose seed is new or changed
-  s.ext = s.ext || {}; s._extSeeds = s._extSeeds || {};
-  for (const [ns, d] of Object.entries(LMA._dataSeeds)) if (!(ns in s.ext) || s._extSeeds[ns] !== fp(d)) { s.ext[ns] = clone(d); s._extSeeds[ns] = fp(d); }
+  s.ext = s.ext || {}; s.extSeeds = s.extSeeds || {};
+  for (const [ns, d] of Object.entries(LMA._dataSeeds)) if (!(ns in s.ext) || s.extSeeds[ns] !== fp(d)) { s.ext[ns] = clone(d); s.extSeeds[ns] = fp(d); }
   return s;
 }
+// Under Vitest there is no server: the data is built in memory, fresh for every test.
+const remote = !LMA.testMode;
 function fresh() { return seedExt(LMA.data.buildMockData()); }
-function load() {
-  try {
-    const raw = sessionStorage.getItem(KEY);
-    if (!raw) return fresh();
-    const p = JSON.parse(raw);
-    if (!p || p.version !== LMA.data.VERSION || !p.state || !Array.isArray(p.state.leads) || !Array.isArray(p.state.syncQueue) || !Array.isArray(p.state.calls)) return fresh();
-    return seedExt(p.state);
-  } catch (e) { return fresh(); }
+
+// ---- saving: after each change, send the server the lists and settings that changed ----
+let saved = {}; // key -> JSON as last saved
+function remember(s) { saved = Object.fromEntries(Object.entries(s).map(([k, v]) => [k, fp(v)])); }
+let queue = Promise.resolve();
+function save(s) {
+  if (!remote) return;
+  const lists = {}, settings = {};
+  for (const [k, v] of Object.entries(s)) {
+    const j = fp(v);
+    if (saved[k] === j) continue;
+    saved[k] = j;
+    if (LISTS[k]) lists[k] = v; else settings[k] = v;
+  }
+  if (!Object.keys(lists).length && !Object.keys(settings).length) return;
+  queue = queue.then(() => LMA.api.changes({ lists, settings })).catch((e) => {
+    saved = {}; // send everything next time
+    LMA.toast && LMA.toast({ title: 'Could not save to the database', text: e.message, tone: 'error' });
+  });
 }
-function save(s) { try { sessionStorage.setItem(KEY, JSON.stringify({ version: LMA.data.VERSION, state: s })); } catch (e) { /* storage unavailable */ } }
 
 // ---- core reducer: mutates a draft clone, returns true when something changed ----
 let actSeq = 0;
@@ -130,7 +143,7 @@ function reduce(state, action) {
   return next;
 }
 
-let state = load();
+let state = remote ? null : fresh(); // in the browser: filled by LMA.initStore() from the server
 const subs = new Set();
 const emit = () => subs.forEach((f) => f());
 const store = {
@@ -138,19 +151,28 @@ const store = {
   subscribe: (f) => { subs.add(f); return () => subs.delete(f); },
   dispatch(action) {
     if (!action || !action.type) throw new Error('LMA.store.dispatch: action needs a "type"');
+    if (action.type === 'demo/reset' && remote) { // the server fills the database again
+      queue = queue.then(() => LMA.api.reset()).then((s) => store._replace(seedExt(s), true));
+      return action;
+    }
     const next = reduce(state, action);
     if (next !== state) { state = next; save(state); emit(); }
     return action;
   },
-  _replace(s) { state = s; save(state); emit(); },
+  _replace(s, fromServer = false) { state = s; if (fromServer) { remember(s); save(s); } else save(s); emit(); },
   _seedExt(ns, data) {
-    const seeds = state._extSeeds || {};
+    if (!state) return; // seeded when the state arrives
+    const seeds = state.extSeeds || {};
     if (ns in state.ext && seeds[ns] === fp(data)) return;
-    state = { ...state, ext: { ...state.ext, [ns]: clone(data) }, _extSeeds: { ...seeds, [ns]: fp(data) } }; save(state); emit();
+    state = { ...state, ext: { ...state.ext, [ns]: clone(data) }, extSeeds: { ...seeds, [ns]: fp(data) } }; save(state); emit();
   },
 };
 LMA.store = store;
-LMA.initStore = () => store._replace(load());
+/** Load the state: from the server in the browser (a promise), fresh sample data under Vitest. */
+LMA.initStore = () => {
+  if (!remote) { store._replace(fresh()); return Promise.resolve(); }
+  return LMA.api.state().then((s) => store._replace(seedExt(s), true));
+};
 LMA.useStore = (selector) => {
   const s = React.useSyncExternalStore(store.subscribe, store.getState);
   return selector ? selector(s) : s;
@@ -160,6 +182,7 @@ LMA.dispatch = (a) => store.dispatch(a);
 // ---- sync engine: approved → syncing → synced ----
 const timers = new Map();
 function pump() {
+  if (!state) return;
   for (const i of state.syncQueue) {
     if ((i.status === 'approved' || i.status === 'syncing') && !timers.has(i.id + i.status)) {
       const key = i.id + i.status;

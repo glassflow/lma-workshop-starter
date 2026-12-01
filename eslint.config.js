@@ -21,7 +21,7 @@ export default [
       'react/jsx-uses-react': 'error',
       'react/jsx-no-undef': 'error',
       'react-hooks/rules-of-hooks': 'error',
-      'no-unused-vars': ['error', { varsIgnorePattern: '^React$', argsIgnorePattern: '^_', caughtErrors: 'none' }],
+      'no-unused-vars': ['error', { varsIgnorePattern: '^(React|_.*)$', argsIgnorePattern: '^_', caughtErrors: 'none' }],
       'no-empty': ['error', { allowEmptyCatch: true }],
     },
   },

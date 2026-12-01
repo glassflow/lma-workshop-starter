@@ -1,4 +1,3 @@
-import React from 'react';
 import { LMA } from './lma.js';
 
 const VERSION = 1;

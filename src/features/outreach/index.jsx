@@ -28,13 +28,13 @@ function Composer({ lead, account, persona: me }) {
 
   async function generate(v = variant) {
     setLoading(true);
-    const r = await LMA.simulateAI('email', { lead, account: { ...account, industry }, tone, persona, variant: v, content: content.filter((c) => attached.includes(c.id)) });
+    const r = await LMA.ai.generate('email', { lead, account: { ...account, industry }, tone, persona, variant: v, content: content.filter((c) => attached.includes(c.id)) });
     const fill = (s) => s.replace('{{sender}}', `${me.name}\n${me.role}, SAP`);
     setDraft(r); setSubject(r.subject); setBody(fill(r.body)); setLoading(false);
   }
   useEffect(() => { setPersona(personaFor(lead.title)); setIndustry(account.industry); setTone('Consultative'); setAttached([]); setVariant(0); setScript(null); }, [lead.id]);
   useEffect(() => { generate(0); }, [lead.id]);
-  useEffect(() => { if (tab === 'call' && !script) LMA.simulateAI('callScript', { lead, account }).then(setScript); }, [tab, lead.id]);
+  useEffect(() => { if (tab === 'call' && !script) LMA.ai.generate('callScript', { lead, account }).then(setScript); }, [tab, lead.id]);
 
   const send = () => {
     if (LMA.select.leadById(LMA.store.getState(), lead.id).contactedAt) return;
