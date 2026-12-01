@@ -1,0 +1,18 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body { background: #EEF2F6; }
+body { font-family: 'Inter Variable', Inter, ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; color: #0F2238; }
+.ai-border { background: linear-gradient(#fff, #fff) padding-box, linear-gradient(120deg, #93C5FD, #A78BFA, #60A5FA) border-box; border: 1px solid transparent; }
+.ai-glow { background: linear-gradient(120deg, #1D4ED8, #6D28D9); }
+.shimmer { background: linear-gradient(90deg, #EEF2F6 0%, #F8FAFC 50%, #EEF2F6 100%); background-size: 200% 100%; animation: shimmer 1.2s infinite; }
+@keyframes shimmer { from { background-position: 200% 0 } to { background-position: -200% 0 } }
+.fade-in { animation: fadeIn .18s ease-out; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px) } to { opacity: 1; transform: none } }
+.slide-in { animation: slideIn .22s ease-out; }
+@keyframes slideIn { from { transform: translateX(24px); opacity: 0 } to { transform: none; opacity: 1 } }
+.dot-pulse { animation: pulse 1s infinite; }
+@keyframes pulse { 0%, 100% { opacity: .3 } 50% { opacity: 1 } }
+.scrollbar-thin::-webkit-scrollbar { width: 8px; height: 8px } .scrollbar-thin::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 8px }
+mark.tok { background: #DCE6FE; color: #1E40AF; border-radius: 4px; padding: 0 2px; }
