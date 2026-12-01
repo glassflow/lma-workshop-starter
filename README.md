@@ -41,7 +41,7 @@ bottom of the sidebar puts everything back the way it started.
 
 ## Run
 
-Needs Node.js 20 or later.
+Needs Node.js 22 or later. Check with `node --version`.
 
 ```bash
 npm install
