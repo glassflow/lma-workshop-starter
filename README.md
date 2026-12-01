@@ -1,12 +1,43 @@
 # lma-workshop-starter
 
-The Lead Management Assistant (LMA): a small React app for sales lead agents. It shows a ranked
-worklist, a priority queue, a lead page with a pre-call brief, calls and signals, AI actions, outreach
-drafts, nurture journeys and an approval inbox for Sales Cloud V2 updates. All data is fictional mock
-data, generated in the browser; nothing is sent anywhere.
+The Lead Management Assistant (LMA) is a sales tool for a rep at a software company. Every morning
+the rep has more leads than time. LMA ranks them, says which ones to call today and why, prepares
+each call, drafts the emails, and keeps the CRM up to date. The rep stays in charge: nothing is sent
+and no record changes until they approve it.
 
-It is the starter for the Tares software factory workshop: you make your own copy, plan one feature
-with Tares, and watch a factory crew build it to pull requests merged on main.
+Everything in the app is made up: the companies, the people, the calls and the AI answers. Nothing
+leaves your computer.
+
+It is the starter for the Tares software factory workshop. You make your own copy of it, plan one new
+feature with Tares, and watch a factory crew build that feature for you.
+
+## A day with LMA
+
+You are Alex, a sales rep. This is how you would use the app.
+
+1. **Start the day on My Lead Cockpit.** The morning briefing tells you how many leads need action today, how many CRM updates are ready for
+   your approval, and what was found overnight (duplicate records, company changes). The
+   numbers at the top count your open leads, the urgent ones, the ones waiting on a follow-up and the
+   ones that came back. Below is today's worklist, best lead first.
+2. **Work through the Priority queue.** It holds every open lead. Filter it by priority, source or
+   company size, sort it, and click **Why** on any lead to see why it is ranked there.
+3. **Open a lead before you call.** Click a name. The **Pre-Call Brief** tab tells you who they are,
+   what their company runs today, who else is involved in the decision, and what to say. The other
+   tabs show new contact details to accept, possible duplicate records, changes at the company
+   (a merger, a new parent), recent buying signals, past calls with your notes, and everything you
+   did on this lead today. The **AI actions** menu can explain the ranking or summarise the account.
+4. **Reach out.** **Start outreach** opens a ready email or call script for this person. Edit it,
+   regenerate it, or copy it. Nothing is sent without you.
+5. **Park leads that are not ready.** **Nurture journeys** suggests a follow-up program for leads that
+   went quiet or want to talk later. Enroll them and they come back when the time is right.
+6. **Approve what goes into the CRM.** Every change LMA wants to make (a new phone number, a logged
+   call, a merged record) waits in the **Sales Cloud V2** inbox. Approve or reject each one, or many
+   at once.
+7. **Ask a question.** **Ask LMA** at the top answers questions about your leads in plain language,
+   for example "What are my actions for today?".
+
+**Data foundation** in the sidebar explains where the lead signals come from. **Reset demo** at the
+bottom of the sidebar puts everything back the way it started.
 
 ## Run
 
@@ -17,9 +48,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. Changes show up in the browser as soon as a file is saved. The app keeps
-your clicks (approvals, sends, dismissals) for the browser tab; **Reset demo** in the sidebar brings
-back the starting data.
+Open http://localhost:5173. Changes show up in the browser as soon as a file is saved.
 
 ## Test
 
