@@ -19,6 +19,8 @@ export default defineConfig({
         test: {
           name: 'server',
           environment: 'node',
+          // node:sqlite prints an ExperimentalWarning on Node 22; set here so it works on Windows too.
+          execArgv: ['--disable-warning=ExperimentalWarning'],
           include: ['tests/server/**/*.test.js'],
         },
       },

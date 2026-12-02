@@ -21,7 +21,7 @@ const { MODEL, hasKey } = await import('./ai.js');
 
 const PORT = Number(process.env.PORT) || 5173;
 const HOST = process.env.HOST || '127.0.0.1'; // this machine only: the app and your API key stay off the network
-const dev = process.env.NODE_ENV !== 'production';
+const dev = !process.argv.includes('--production') && process.env.NODE_ENV !== 'production';
 
 const db = openDb();
 const app = createApp(db);

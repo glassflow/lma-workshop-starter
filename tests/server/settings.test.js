@@ -41,7 +41,8 @@ describe('the API key in Settings', () => {
     expect(res.body).toEqual({ ai: true, model: 'claude-opus-5-5', keyHint: 'sk-ant-…1234' });
     expect(JSON.stringify(res.body)).not.toContain('test-key');
     expect(fs.readFileSync(envFile, 'utf8')).toBe(`# my settings\nLMA_MODEL=claude-opus-5-5\nANTHROPIC_API_KEY=${KEY}\n`);
-    expect(fs.statSync(envFile).mode & 0o777).toBe(0o600);
+    // Windows has no Unix file modes.
+    if (process.platform !== 'win32') expect(fs.statSync(envFile).mode & 0o777).toBe(0o600);
     expect((await request('GET', '/api/settings')).body).toMatchObject({ ai: true, keyHint: 'sk-ant-…1234' });
     expect((await request('GET', '/api/health')).body.ai).toBe(true);
   });
