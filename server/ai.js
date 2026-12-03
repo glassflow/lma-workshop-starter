@@ -25,6 +25,8 @@ export class AIError extends Error {
 }
 
 /** Everything the app knows about one lead, as the model gets it. */
+const withoutTranscript = ({ transcript: _transcript, ...call }) => call;
+
 function leadContext(db, leadId) {
   const lead = findRow(db, 'leads', leadId);
   if (!lead) throw new AIError(404, 'unknown_lead', `no lead ${leadId}`);
@@ -34,7 +36,8 @@ function leadContext(db, leadId) {
     lead: leadFacts,
     account,
     signals: rowsFor(db, 'signals', 'lead_id', leadId).sort((a, b) => a.minutesAgo - b.minutesAgo),
-    calls: rowsFor(db, 'calls', 'lead_id', leadId).sort((a, b) => a.daysAgo - b.daysAgo),
+    // the rep's notes only: a feature that needs a transcript sends it itself (they are long)
+    calls: rowsFor(db, 'calls', 'lead_id', leadId).sort((a, b) => a.daysAgo - b.daysAgo).map(withoutTranscript),
     pastDeals: rowsFor(db, 'opportunities', 'account_id', lead.accountId),
     competitors: readState(db).competitors.map(({ id, name, products }) => ({ id, name, products })),
   };
@@ -95,7 +98,7 @@ about something the data does not cover, say what you can help with instead.
 
 ${data('open_leads', leads)}
 
-${data('call_notes', s.calls)}`;
+${data('call_notes', s.calls.map(withoutTranscript))}`;
     },
   },
 };

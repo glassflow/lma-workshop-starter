@@ -59,6 +59,7 @@ describe('the API', () => {
     expect(req.fallbacks).toBe('default');
     expect(req.messages[0].content).toContain('Marta Kowalski');
     expect(req.messages[0].content).toContain('Salesforce'); // her call notes go along
+    expect(req.messages[0].content).not.toContain('Marta Kowalski: '); // but not the transcripts
 
     const second = await (await post('/api/ai/brief', { leadId: 'L-002' })).json();
     expect(second.saved).toBe(true);

@@ -1,6 +1,7 @@
 import { LMA } from './lma.js';
+import { TRANSCRIPTS } from './transcripts.js';
 
-const VERSION = 1;
+const VERSION = 2; // 2: connected calls carry a transcript
 
 function mulberry32(a) {
   return function () { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -317,7 +318,11 @@ function buildMockData() {
     ].map((i, k) => ({ status: 'proposed', createdBy: 'ai', ts: k, ...i })),
     activityLog: [],
     competitors: JSON.parse(JSON.stringify(COMPETITORS)),
-    calls: HERO_CALLS.map(([leadId, daysAgo, minutes, outcome, rep, notes], i) => ({ id: `CALL-${String(i + 1).padStart(3, '0')}`, leadId, daysAgo, minutes, outcome, rep, notes })),
+    calls: HERO_CALLS.map(([leadId, daysAgo, minutes, outcome, rep, notes], i) => {
+      const id = `CALL-${String(i + 1).padStart(3, '0')}`;
+      // transcript: the recorder's text of a connected call, one "Speaker: words" line per turn
+      return { id, leadId, daysAgo, minutes, outcome, rep, notes, ...(TRANSCRIPTS[id] ? { transcript: TRANSCRIPTS[id] } : {}) };
+    }),
     opportunities: buildOpportunities([...HERO_ACCOUNTS, ...filler.accounts]),
   };
 }

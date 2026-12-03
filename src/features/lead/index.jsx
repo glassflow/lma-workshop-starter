@@ -157,7 +157,7 @@ const CALL_OUTCOME = { connected: ['green', 'Connected'], voicemail: ['amber', '
 
 function CallsPanel({ lead, state }) {
   const calls = LMA.select.callsFor(state, lead.id);
-  if (!calls.length) return <EmptyState icon="phone" title="No calls logged" text="Calls with this lead and the rep's notes appear here." />;
+  if (!calls.length) return <EmptyState icon="phone" title="No calls logged" text="Calls with this lead, the rep's notes and the call transcripts appear here." />;
   return (
     <ul data-testid="calls-list" className="space-y-3">{calls.map((c) => {
       const [tone, label] = CALL_OUTCOME[c.outcome] || CALL_OUTCOME.connected;
@@ -171,6 +171,21 @@ function CallsPanel({ lead, state }) {
             <Badge tone={tone} className="ml-auto">{label}</Badge>
           </div>
           <p className="text-sm text-navy mt-2 leading-relaxed">{c.notes}</p>
+          {c.transcript && (
+            <details data-testid={`call-transcript-${c.id}`} className="mt-2 text-sm">
+              <summary className="cursor-pointer text-xs font-medium text-slate-500 hover:text-navy">Transcript · {c.transcript.split('\n').length} lines</summary>
+              <div className="mt-2 space-y-1.5 rounded-lg bg-slate-50 p-3 max-h-80 overflow-y-auto">
+                {c.transcript.split('\n').map((line, i) => {
+                  const at = line.indexOf(': ');
+                  return (
+                    <p key={i} className="leading-relaxed text-navy">
+                      {at > 0 ? <><span className="font-medium">{line.slice(0, at)}:</span>{line.slice(at + 1)}</> : line}
+                    </p>
+                  );
+                })}
+              </div>
+            </details>
+          )}
         </li>
       );
     })}</ul>

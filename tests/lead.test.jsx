@@ -16,6 +16,7 @@ describe('lead page', () => {
     expect(items).toHaveLength(3);
     expect(items[0]).toHaveTextContent('6d ago');
     expect(items[0]).toHaveTextContent('Oracle offered a 30% first-year discount');
+    expect(screen.getByTestId('call-transcript-CALL-003')).toHaveTextContent('Dana Whitfield:');
   });
 
   it('runs a built-in AI action', async () => {

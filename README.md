@@ -167,7 +167,7 @@ Read state with `const state = LMA.useStore()` in a component (it re-renders on 
 
 - `leadById(state, id)`, `accountById(state, id)`, `queue(state, { kpi, priority, sort, page })`, `kpis(state)`
 - `signalsFor(state, leadId)`: buying signals, newest first
-- `callsFor(state, leadId)`: calls with the rep's notes, newest first; `lastCall(state, leadId)`: the latest connected call or `null`
+- `callsFor(state, leadId)`: calls with the rep's notes, newest first; `lastCall(state, leadId)`: the latest connected call or `null`. A connected call also has a `transcript`: the recorder's text, one `Speaker: words` line per turn. The app's own AI answers use the notes only; a feature that needs the transcript sends it itself.
 - `opportunitiesFor(state, accountId)`: closed deals; `competitorById(state, id)`
 - `activityFor(state, leadId)`: what was done on this lead, newest first
 

@@ -28,6 +28,15 @@ describe('mock data', () => {
     expect(LMA.select.lastCall(st, 'L-009')).toBeNull(); // only a missed call
   });
 
+  it('gives every connected call a transcript, and no missed call one', () => {
+    const st = s();
+    for (const c of st.calls) {
+      if (c.outcome === 'connected') expect(c.transcript, c.id).toMatch(/^[^:\n]+: /);
+      else expect(c.transcript, c.id).toBeUndefined();
+    }
+    expect(LMA.select.lastCall(st, 'L-001').transcript).toMatch(/30% first-year discount/);
+  });
+
   it('has closed won and lost deals on real accounts with known competitors', () => {
     const st = s();
     expect(st.opportunities.length).toBe(50);
