@@ -1,10 +1,4 @@
-// Every feature registers itself when it is imported. A new feature is a new folder
-// under src/features/ plus one import line here. See README.md, "Adding a feature".
-import './cockpit/index.jsx';
-import './queue/index.jsx';
-import './lead/index.jsx';
-import './outreach/index.jsx';
-import './nurture/index.jsx';
-import './salescloud/index.jsx';
-import './signals/index.jsx';
-import './settings/index.jsx';
+// Every feature registers itself when it is imported, and every folder under src/features/ with an
+// index.js or index.jsx is imported here by itself. A new feature is a new folder: nothing to add to
+// this file. Their order in the app comes from each feature's `order`. See README.md, "Adding a feature".
+import.meta.glob('./*/index.{js,jsx}', { eager: true });

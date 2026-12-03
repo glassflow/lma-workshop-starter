@@ -97,14 +97,14 @@ src/
     router.jsx     hash routes (#/cockpit, #/lead/L-001)
     shell.jsx      sidebar, top bar, search, Ask LMA
   features/        one folder per feature, each registers itself
-    index.js       imports every feature
+    index.js       imports every feature folder by itself
 tests/             one test file per area; extension-points.test.jsx proves each way to add a feature
   server/          the server's tests: database and API
 ```
 
 Every screen is a feature that registers itself with the extension API. A new feature works the
-same way: it is a new folder under `src/features/`, one import line in `src/features/index.js`, and
-its tests in `tests/`. It does not need to change `src/core/` or `server/`.
+same way: it is a new folder under `src/features/` with an `index.js` or `index.jsx`, and its tests
+in `tests/`. The app picks up the folder by itself. It does not need to change `src/core/` or `server/`.
 
 ## Adding a feature
 
@@ -157,7 +157,7 @@ function WinLoss() {
 LMA.registerFeature({ id: 'win-loss', label: 'Win/loss insights', icon: 'trend', route: '/win-loss', order: 70, component: WinLoss });
 ```
 
-Then add `import './win-loss/index.jsx';` to `src/features/index.js`, and a test in
+The app picks up the new folder by itself: there is no list of features to edit. Add a test in
 `tests/win-loss.test.jsx` (see `tests/helpers.jsx`: `renderAt('/win-loss')` renders the app on a route).
 
 ## The data
