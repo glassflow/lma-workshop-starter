@@ -21,13 +21,13 @@ describe('the database', () => {
     const db = openDb(file);
     const s = readState(db);
     const leads = s.leads.map((l) => (l.id === 'L-001' ? { ...l, status: 'dismissed' } : l));
-    applyChanges(db, { lists: { leads }, settings: { persona: 'glis', ext: { 'win-loss': { window: 90 } } } });
+    applyChanges(db, { lists: { leads }, settings: { persona: 'glis', ext: { 'follow-ups': { done: ['L-003'] } } } });
     db.close();
 
     const again = readState(openDb(file));
     expect(again.leads.find((l) => l.id === 'L-001').status).toBe('dismissed');
     expect(again.persona).toBe('glis');
-    expect(again.ext).toEqual({ 'win-loss': { window: 90 } });
+    expect(again.ext).toEqual({ 'follow-ups': { done: ['L-003'] } });
   });
 
   it('deletes rows that left a list and keeps its order', () => {

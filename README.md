@@ -108,9 +108,9 @@ in `tests/`. The app picks up the folder by itself. It does not need to change `
 
 ## Adding a feature
 
-Pick a kebab-case feature id, for example `win-loss`, and use it for everything the feature adds:
-the folder (`src/features/win-loss/`), routes (`/win-loss`), ids, data namespace, action types
-(`win-loss/markRead`) and `data-testid` values (`win-loss-page`).
+Pick a kebab-case feature id, for example `follow-ups`, and use it for everything the feature adds:
+the folder (`src/features/follow-ups/`), routes (`/follow-ups`), ids, data namespace, action types
+(`follow-ups/markDone`) and `data-testid` values (`follow-ups-page`).
 
 There are four ways to add something:
 
@@ -137,28 +137,28 @@ There are four ways to add something:
 A page, as a whole feature:
 
 ```jsx
-// src/features/win-loss/index.jsx
+// src/features/follow-ups/index.jsx
 import React from 'react';
 import { LMA } from '../../core/index.js';
 
 const { Card, PageHeader } = LMA.ui;
 
-function WinLoss() {
+function FollowUps() {
   const state = LMA.useStore();
-  const won = state.opportunities.filter((o) => o.stage === 'closed-won').length;
+  const due = state.leads.filter((l) => l.followUpDue).length;
   return (
-    <div data-testid="win-loss-page">
-      <PageHeader title="Win/loss insights" subtitle="Closed deals, last 12 months" />
-      <Card className="p-5">{won} deals won</Card>
+    <div data-testid="follow-ups-page">
+      <PageHeader title="Follow-ups" subtitle="Leads waiting for your follow-up" />
+      <Card className="p-5">{due} follow-ups due</Card>
     </div>
   );
 }
 
-LMA.registerFeature({ id: 'win-loss', label: 'Win/loss insights', icon: 'trend', route: '/win-loss', order: 70, component: WinLoss });
+LMA.registerFeature({ id: 'follow-ups', label: 'Follow-ups', icon: 'clock', route: '/follow-ups', order: 75, component: FollowUps });
 ```
 
 The app picks up the new folder by itself: there is no list of features to edit. Add a test in
-`tests/win-loss.test.jsx` (see `tests/helpers.jsx`: `renderAt('/win-loss')` renders the app on a route).
+`tests/follow-ups.test.jsx` (see `tests/helpers.jsx`: `renderAt('/follow-ups')` renders the app on a route).
 
 ## The data
 
@@ -215,10 +215,3 @@ scripts, Ask LMA) goes through `LMA.ai.generate(kind, input)`; its prompts are i
 Tailwind utilities. Colors: `navy` (#0F2238), `accent` (#1D4ED8), `canvas`. Cards are
 `LMA.ui.Card` (rounded-2xl, white, slate border). AI output goes in `LMA.ui.AIBlock`. Every
 interactive element gets a `data-testid`. Icons: `<LMA.Icon name="trend" />`, names in `src/core/ui.jsx`.
-
-## Feature ideas for the workshop
-
-- **Win/loss insights:** a new page with won and lost deals, the top loss reasons and which competitors we lose to.
-- **Competitor mentions:** a new tab on the lead page listing every competitor named in this lead's calls and deals.
-- **Last call column:** a new column on the worklist showing when the last call was and how it went.
-- **Summarize the last call:** a new AI action on the lead page that turns the last call's notes into a summary and next steps.
