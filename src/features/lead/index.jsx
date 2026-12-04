@@ -271,7 +271,7 @@ function Lead({ params, query }) {
         <div className="mt-5 rounded-xl ai-border px-4 py-3 flex items-center gap-3 flex-wrap">
           <span className="h-7 w-7 rounded-md ai-glow text-white flex items-center justify-center"><Icon name="sparkles" size={14} /></span>
           <div className="flex-1 min-w-[200px]"><div className="text-[11px] uppercase tracking-wide font-semibold text-violet-600">Next best action</div><div className="text-sm text-navy"><b>{lead.nextBestAction.label}</b> · {lead.nextBestAction.bestTime} · <span className="text-slate-500">{lead.nextBestAction.channelReason}</span></div></div>
-          <Button size="sm" variant="primary" testid="lead-nba" onClick={() => (nbaType === 'email' ? LMA.navigate(`/outreach?lead=${lead.id}`) : nbaType === 'nurture' ? LMA.navigate('/nurture') : setTab(nbaType === 'review' ? 'enrichment' : 'brief'))}>{nbaType === 'call' ? 'Prepare call' : nbaType === 'email' ? 'Open draft' : nbaType === 'nurture' ? 'Open nurture' : 'Review now'}</Button>
+          <Button size="sm" variant="primary" testid="lead-nba" onClick={() => (nbaType === 'email' ? LMA.navigate(`/outreach?lead=${lead.id}`) : nbaType === 'call' ? LMA.navigate(`/outreach?lead=${lead.id}&channel=call`) : nbaType === 'nurture' ? LMA.navigate('/nurture') : setTab(nbaType === 'review' ? 'enrichment' : 'brief'))}>{nbaType === 'call' ? 'Prepare call' : nbaType === 'email' ? 'Open draft' : nbaType === 'nurture' ? 'Open nurture' : 'Review now'}</Button>
         </div>
       </Card>
       <Card className="px-5 pb-5">

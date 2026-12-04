@@ -11,8 +11,8 @@ const INDUSTRIES = ['Industrial Manufacturing', 'Retail', 'Transportation & Logi
 const personaFor = (title) => (/cio|it |architect|digital|technology/i.test(title) ? 'IT leader' : /cfo|finance|controller/i.test(title) ? 'Finance leader' : /operations|supply|plant|fleet|asset|coo/i.test(title) ? 'Operations leader' : 'Business leader');
 
 
-function Composer({ lead, account, persona: me }) {
-  const [tab, setTab] = useState('email');
+function Composer({ lead, account, persona: me, channel }) {
+  const [tab, setTab] = useState(channel === 'call' ? 'call' : 'email');
   const [persona, setPersona] = useState(personaFor(lead.title));
   const [industry, setIndustry] = useState(account.industry);
   const [tone, setTone] = useState('Consultative');
@@ -123,7 +123,7 @@ function Outreach({ query }) {
           </>}
         </Card>
         <div className="col-span-12 lg:col-span-8">
-          {lead ? <Composer key={lead.id} lead={lead} account={acc(lead)} persona={me} /> : <Card><EmptyState title="Inbox zero" text="Every recommended lead has been contacted. Nice work." /></Card>}
+          {lead ? <Composer key={`${lead.id}-${query.channel || ''}`} lead={lead} account={acc(lead)} persona={me} channel={query.channel} /> : <Card><EmptyState title="Inbox zero" text="Every recommended lead has been contacted. Nice work." /></Card>}
         </div>
       </div>
     </div>

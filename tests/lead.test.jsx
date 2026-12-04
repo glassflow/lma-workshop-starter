@@ -10,6 +10,14 @@ describe('lead page', () => {
     await waitFor(() => expect(screen.getByTestId('brief')).toHaveTextContent('Talk track'));
   });
 
+  it('Prepare call opens the call script for this lead', async () => {
+    await renderAt('/lead/L-001');
+    expect(screen.getByTestId('lead-nba')).toHaveTextContent('Prepare call');
+    await userEvent.click(screen.getByTestId('lead-nba'));
+    await waitFor(() => expect(screen.getByTestId('call-script')).toBeInTheDocument());
+    expect(screen.queryByTestId('email-draft')).toBeNull();
+  });
+
   it('lists calls newest first', async () => {
     await renderAt('/lead/L-001?tab=calls');
     const items = screen.getByTestId('calls-list').querySelectorAll('li');
