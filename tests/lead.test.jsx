@@ -16,6 +16,8 @@ describe('lead page', () => {
     await userEvent.click(screen.getByTestId('lead-nba'));
     await waitFor(() => expect(screen.getByTestId('call-script')).toBeInTheDocument());
     expect(screen.queryByTestId('email-draft')).toBeNull();
+    await waitFor(() => expect(screen.getByTestId('call-script')).toHaveTextContent("it's Alex Morgan from SAP"));
+    expect(screen.getByTestId('call-script')).not.toHaveTextContent('{{sender}}');
   });
 
   it('lists calls newest first', async () => {

@@ -34,7 +34,8 @@ function Composer({ lead, account, persona: me, channel }) {
   }
   useEffect(() => { setPersona(personaFor(lead.title)); setIndustry(account.industry); setTone('Consultative'); setAttached([]); setVariant(0); setScript(null); }, [lead.id]);
   useEffect(() => { generate(0); }, [lead.id]);
-  useEffect(() => { if (tab === 'call' && !script) LMA.ai.generate('callScript', { lead, account }).then(setScript); }, [tab, lead.id]);
+  // the script says "it's {{sender}} from SAP": the rep's own name goes there, as in the email
+  useEffect(() => { if (tab === 'call' && !script) LMA.ai.generate('callScript', { lead, account }).then((s) => setScript({ ...s, lines: s.lines.map((l) => l.replaceAll('{{sender}}', me.name)) })); }, [tab, lead.id]);
 
   const send = () => {
     if (LMA.select.leadById(LMA.store.getState(), lead.id).contactedAt) return;
